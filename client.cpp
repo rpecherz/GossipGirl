@@ -3,52 +3,46 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#include <cstdio>
 #include <iostream>
 #include <string>
+#include "socket_utils.hpp"
+#include <csignal>
 
 int main()
 {
+    signal(SIGPIPE,SIG_IGN);
     const char* address = "127.0.0.1";
-    const int port = 8080;
     const std::string message = "{\"msg\":\"hello\"}";
 
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) {
-        perror("socket");
+        logError("socket");
         return 1;
     }
 
     sockaddr_in server = {};
     server.sin_family = AF_INET;
-    server.sin_port = htons(port);
+    server.sin_port = htons(PORT);
     inet_pton(AF_INET, address, &server.sin_addr);
 
     if (connect(fd, reinterpret_cast<sockaddr*>(&server), sizeof(server)) < 0) {
-        perror("connect");
+        logError("connect");
         close(fd);
         return 1;
     }
 
-    size_t sent = 0;
-    while (sent < message.size()) {
-        ssize_t n = send(fd, message.data() + sent, message.size() - sent, 0);
-        if (n < 0) {
-            perror("send");
-            close(fd);
-            return 1;
-        }
-        sent += n;
+    if (!sendAll(fd, message.data(), message.size())) {
+        close(fd);
+        return 1;
     }
 
     shutdown(fd, SHUT_WR);
 
     std::string reply;
-    char buffer[1024];
+    char buffer[BUFFER_SIZE];
     while (true) {
-        ssize_t n = recv(fd, buffer, sizeof(buffer), 0);
+        ssize_t n = receiveData(fd, buffer, sizeof(buffer));
         if (n < 0) {
-            perror("recv");
             close(fd);
             return 1;
         }
