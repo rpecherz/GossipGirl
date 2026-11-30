@@ -8,11 +8,14 @@
 #include "socket_utils.hpp"
 #include <csignal>
 
+#include "message.hpp"
+
 int main()
 {
     signal(SIGPIPE,SIG_IGN);
     const char* address = "127.0.0.1";
-    const std::string message = "{\"msg\":\"hello\"}";
+    const Message message = {"hello"};
+    const std::string data = nlohmann::json(message).dump();
 
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) {
@@ -31,17 +34,17 @@ int main()
         return 1;
     }
 
-    if (!sendAll(fd, message.data(), message.size())) {
+    if (!sendAll(fd, data.data(), data.size())) {
         close(fd);
         return 1;
     }
 
     shutdown(fd, SHUT_WR);
 
-    std::string reply;
     char buffer[BUFFER_SIZE];
-    while (true) {
-        ssize_t n = receiveData(fd, buffer, sizeof(buffer));
+    size_t received = 0;
+    while (received < sizeof(buffer)) {
+        ssize_t n = receiveData(fd, buffer + received, sizeof(buffer) - received);
         if (n < 0) {
             close(fd);
             return 1;
@@ -49,11 +52,18 @@ int main()
         if (n == 0) {
             break;
         }
-        reply.append(buffer, n);
+        received += n;
     }
-
-    std::cout << reply << std::endl;
-
     close(fd);
+
+    Message reply;
+    try {
+        reply = nlohmann::json::parse(buffer, buffer + received).get<Message>();
+    } catch (const nlohmann::json::exception& e) {
+        std::cerr << "reply: " << e.what() << std::endl;
+        return 1;
+    }
+    std::cout << reply.content << std::endl;
+
     return 0;
 }
