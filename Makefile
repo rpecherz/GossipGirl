@@ -1,27 +1,34 @@
 CXX       := g++
-CXXFLAGS  := -std=c++11 -Wall -Wextra -pedantic -O2 -Ithird_party -MMD -MP
+CXXFLAGS  := -std=c++11 -Wall -Wextra -pedantic -O2 -MMD -MP -Icommon -Iapi -Ithird_party
 LDFLAGS   := -pthread
 
 BUILD_DIR := build
-TARGETS   := $(BUILD_DIR)/daemon $(BUILD_DIR)/client
-OBJS      := $(BUILD_DIR)/daemon.o $(BUILD_DIR)/client.o
-DEPS      := $(OBJS:.o=.d)
+
+COMMON_SRCS := common/socket_utils.cpp
+DAEMON_SRCS := daemon/daemon.cpp
+CLIENT_SRCS := examples/client.cpp
+
+COMMON_OBJS := $(COMMON_SRCS:%.cpp=$(BUILD_DIR)/%.o)
+DAEMON_OBJS := $(DAEMON_SRCS:%.cpp=$(BUILD_DIR)/%.o)
+CLIENT_OBJS := $(CLIENT_SRCS:%.cpp=$(BUILD_DIR)/%.o)
+
+DEPS := $(COMMON_OBJS:.o=.d) $(DAEMON_OBJS:.o=.d) $(CLIENT_OBJS:.o=.d)
 
 .PHONY: all clean
 
-all: $(TARGETS)
+all: $(BUILD_DIR)/bin/daemon $(BUILD_DIR)/bin/client
 
-$(BUILD_DIR)/daemon: $(BUILD_DIR)/daemon.o | $(BUILD_DIR)
-	$(CXX) $(LDFLAGS) $< -o $@
+$(BUILD_DIR)/bin/daemon: $(DAEMON_OBJS) $(COMMON_OBJS)
+	@mkdir -p $(@D)
+	$(CXX) $^ -o $@ $(LDFLAGS)
 
-$(BUILD_DIR)/client: $(BUILD_DIR)/client.o | $(BUILD_DIR)
-	$(CXX) $< -o $@
+$(BUILD_DIR)/bin/client: $(CLIENT_OBJS) $(COMMON_OBJS)
+	@mkdir -p $(@D)
+	$(CXX) $^ -o $@ $(LDFLAGS)
 
-$(BUILD_DIR)/%.o: %.cpp | $(BUILD_DIR)
+$(BUILD_DIR)/%.o: %.cpp
+	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
-
-$(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)
 
 clean:
 	rm -rf $(BUILD_DIR)
