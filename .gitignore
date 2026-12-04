@@ -1,5 +1,3 @@
-/daemon
-/client
 /build
 *.o
 .DS_Store

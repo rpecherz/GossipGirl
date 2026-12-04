@@ -4,11 +4,7 @@ LDFLAGS   := -pthread
 
 BUILD_DIR := build
 
-<<<<<<< HEAD
-COMMON_SRCS := common/socket_utils.cpp
-=======
 COMMON_SRCS := common/socket_utils.cpp common/message.cpp
->>>>>>> f3905c1 (Refactored everything, 5 files, changed makefile and fixed includes accordingly)
 DAEMON_SRCS := daemon/daemon.cpp
 CLIENT_SRCS := examples/client.cpp
 

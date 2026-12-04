@@ -8,7 +8,8 @@
 #include "../common/socket_utils.hpp"
 #include <csignal>
 
-#include "../common/message.hpp"
+#include "../common/message.cpp"
+#include "../third_party/nlohmann/json.hpp"
 
 int main()
 {
