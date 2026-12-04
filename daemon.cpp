@@ -1,25 +1,28 @@
 #include <iostream>
 #include <csignal>
+#include <exception>
+#include <string>
 #include <thread>
 #include <system_error>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
 #include "socket_utils.hpp"
+#include "message.hpp"
 
 void handleClient(int client) {
     logMessage("Klient polaczony");
 
     char buffer[BUFFER_SIZE];
-    ssize_t bytes;
+    ssize_t received = receiveAll(client, buffer, sizeof(buffer));
 
-    //odbieramy i odsyłamy dane fragmentami
-    while ((bytes = receiveData(client, buffer, sizeof(buffer))) > 0) {
-
-        logData(buffer, bytes);
-
-        if (!sendAll(client, buffer, bytes)) {
-            break;
+    if (received >= 0) {
+        try {
+            const std::string reply = serialize(deserialize(buffer, received));
+            logData(reply.data(), reply.size());
+            sendAll(client, reply.data(), reply.size());
+        } catch (const std::exception& e) {
+            logMessage(e.what());
         }
     }
 

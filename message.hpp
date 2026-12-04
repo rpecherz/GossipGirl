@@ -1,11 +1,12 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
-
-#include <nlohmann/json.hpp>
 
 struct Message {
     std::string content;
+    std::string recipient;
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Message, content)
+std::string serialize(const Message& message);
+Message deserialize(const char* data, std::size_t size);
