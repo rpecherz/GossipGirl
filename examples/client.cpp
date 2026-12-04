@@ -5,10 +5,10 @@
 
 #include <iostream>
 #include <string>
-#include "socket_utils.hpp"
+#include "../common/socket_utils.hpp"
 #include <csignal>
 
-#include "message.hpp"
+#include "../common/message.hpp"
 
 int main()
 {
