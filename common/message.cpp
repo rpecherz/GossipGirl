@@ -1,8 +1,9 @@
 #include "message.hpp"
 
-#include <json.hpp>
+#include "../third_party/nlohmann/json.hpp"
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Message, content, recipient)
+
 
 std::string serialize(const Message& message) {
     return nlohmann::json(message).dump();
