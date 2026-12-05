@@ -68,7 +68,6 @@ ssize_t receiveData(int fd, char* buffer, std::size_t size) {
     return n;
 }
 
-
 ssize_t receiveAll(int fd, char* buffer, std::size_t size) {
     std::size_t received = 0;
 
