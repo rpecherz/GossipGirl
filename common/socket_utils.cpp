@@ -67,3 +67,24 @@ ssize_t receiveData(int fd, char* buffer, std::size_t size) {
 
     return n;
 }
+
+
+ssize_t receiveAll(int fd, char* buffer, std::size_t size) {
+    std::size_t received = 0;
+
+    while (received < size) {
+        ssize_t n = receiveData(fd, buffer + received, size - received);
+
+        if (n < 0) {
+            return -1;
+        }
+
+        if (n == 0) {
+            break;
+        }
+
+        received += n;
+    }
+
+    return received;
+}
