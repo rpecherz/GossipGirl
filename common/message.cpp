@@ -4,6 +4,7 @@
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Message, content, recipient)
 
+
 std::string serialize(const Message& message) {
     return nlohmann::json(message).dump();
 }
