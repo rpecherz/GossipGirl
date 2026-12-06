@@ -2,13 +2,15 @@
 #include <csignal>
 #include <exception>
 #include <string>
+#include <exception>
+#include <string>
 #include <thread>
 #include <system_error>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
-#include "socket_utils.hpp"
-#include "message.hpp"
+#include "../common/socket_utils.hpp"
+#include "../common/message.hpp"
 
 void handleClient(int client) {
     logMessage("Klient polaczony");
