@@ -1,8 +1,13 @@
 #include <iostream>
 #include "../api/client.hpp"
 
-int main() {
-    Client client("127.0.0.1", 8080);
+int main(int argc, char* argv[]) {
+    Config config;
+    if (!loadConfig(argc, argv, config)) {
+        return 1;
+    }
+
+    Client client(config);
 
     if (!client.connect()) {
         return 1;
