@@ -2,11 +2,13 @@
 
 #include <string>
 
+#include "../common/config.hpp"
 #include "../common/message.hpp"
 
 class Client {
 public:
     Client(const std::string& ip, unsigned short port);
+    explicit Client(const Config& config);
     ~Client();
 
     Client(const Client&) = delete;

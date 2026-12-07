@@ -13,6 +13,9 @@
 Client::Client(const std::string& ip, unsigned short port)
     : ip_(ip), port_(port), fd_(-1) {}
 
+Client::Client(const Config& config)
+    : ip_(config.ip), port_(config.port), fd_(-1) {}
+
 Client::~Client() {
     disconnect();
 }
@@ -39,9 +42,9 @@ bool Client::connect() {
     server.sin_port = htons(port_);
     if (inet_pton(AF_INET, ip_.c_str(), &server.sin_addr) != 1) {
         logMessage("Niepoprawny adres IP");
+        close(fd);
         return false;
     }
-
 
     if (::connect(fd, reinterpret_cast<sockaddr*>(&server), sizeof(server)) < 0) {
         logError("connect");
