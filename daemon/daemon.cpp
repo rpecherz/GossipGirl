@@ -8,9 +8,11 @@
 #include <system_error>
 #include <sys/socket.h>
 #include <netinet/in.h>
+#include <arpa/inet.h>
 #include <unistd.h>
 #include "../common/socket_utils.hpp"
 #include "../common/message.hpp"
+#include "../common/config.hpp"
 
 void handleClient(int client) {
     logMessage("Klient polaczony");
@@ -32,7 +34,12 @@ void handleClient(int client) {
     logMessage("Klient rozlaczony");
 }
 
-int main() {
+int main(int argc, char* argv[]) {
+    Config config;
+    if (!loadConfig(argc, argv, config)) {
+        return 1;
+    }
+
     //zapobiega zakończeniu programu po zerwaniu połączenia
     signal(SIGPIPE, SIG_IGN);
 
@@ -49,8 +56,12 @@ int main() {
 
     sockaddr_in address{};
     address.sin_family = AF_INET;
-    address.sin_port = htons(PORT);
-    address.sin_addr.s_addr = htonl(INADDR_ANY);
+    address.sin_port = htons(config.port);
+    if (inet_pton(AF_INET, config.ip.c_str(), &address.sin_addr) != 1) {
+        logMessage("Niepoprawny adres IP");
+        close(server);
+        return 1;
+    }
 
     if (bind(server, (sockaddr*)&address, sizeof(address)) < 0) {
         logError("bind");
@@ -64,7 +75,7 @@ int main() {
         return 1;
     }
 
-    logMessage("Demon nasluchuje na porcie 8080...");
+    logMessage(("Demon nasluchuje na " + config.ip + ":" + std::to_string(config.port) + "...").c_str());
 
     while (true) {
         int client = accept(server, nullptr, nullptr);
