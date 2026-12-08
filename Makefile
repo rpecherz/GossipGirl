@@ -4,7 +4,7 @@ LDFLAGS   := -pthread
 
 BUILD_DIR := build
 
-COMMON_SRCS := common/socket_utils.cpp common/message.cpp common/config.cpp
+COMMON_SRCS := common/socket_utils.cpp common/message.cpp common/config.cpp common/frame.cpp
 DAEMON_SRCS := daemon/daemon.cpp
 CLIENT_SRCS := examples/test_client.cpp
 API_SRCS    := api/client.cpp
