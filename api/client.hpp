@@ -14,7 +14,7 @@ public:
     Client(const Client&) = delete;
     Client& operator=(const Client&) = delete;
 
-    bool connect();
+    bool connect(const std::string& address);
     bool send(const Message& message);
     bool receive(Message& message);
     void disconnect();
@@ -25,4 +25,5 @@ private:
     std::string ip_;
     unsigned short port_;
     int fd_;
+    std::string address_;
 };
