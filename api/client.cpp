@@ -25,9 +25,13 @@ bool Client::isConnected() const {
     return fd_ >= 0;
 }
 
-bool Client::connect() {
+bool Client::connect(const std::string& address) {
     if (isConnected()) {
-        return true;
+        return address_ == address;
+    }
+    if (address.empty()) {
+        logMessage("Adres klienta nie moze być pusty");
+        return false;
     }
 
     signal(SIGPIPE, SIG_IGN);
@@ -41,6 +45,7 @@ bool Client::connect() {
     sockaddr_in server = {};
     server.sin_family = AF_INET;
     server.sin_port = htons(port_);
+
     if (inet_pton(AF_INET, ip_.c_str(), &server.sin_addr) != 1) {
         logMessage("Niepoprawny adres IP");
         close(fd);
@@ -53,7 +58,21 @@ bool Client::connect() {
         return false;
     }
 
+    if (!sendFrame(fd,address)) {
+        close(fd);
+        return false;
+    }
+
+    std::string response;
+
+    if (receiveFrame(fd,response) != 1 || response != "OK") {
+        logMessage("Nie udalo sie zarejestrować klienta");
+        close(fd);
+        return false;
+    }
+
     fd_ = fd;
+    address_ = address;
     return true;
 }
 
@@ -62,8 +81,11 @@ bool Client::send(const Message& message) {
         logMessage("Brak polaczenia z demonem");
         return false;
     }
+    Message outgoing = message;
+    outgoing.sender = address_;
 
-    const std::string data = serialize(message);
+    const std::string data = serialize(outgoing);
+
     if (!sendFrame(fd_, data.data())) {
         disconnect();
         return false;
@@ -102,4 +124,7 @@ void Client::disconnect() {
         close(fd_);
         fd_ = -1;
     }
+
+    address_.clear();
+
 }

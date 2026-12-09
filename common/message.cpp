@@ -2,7 +2,7 @@
 
 #include "../third_party/nlohmann/json.hpp"
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Message, content, recipient)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Message, content, recipient, sender)
 
 
 std::string serialize(const Message& message) {
