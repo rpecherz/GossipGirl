@@ -23,7 +23,7 @@ int main(int argc, char* argv[]) {
     }
 
     std::string mode;
-    std::cout << "Wysylanie (1) czy odbieranie (2): ";
+    std::cout << "Wysylanie (1), odbieranie (2), ping (3): ";
     std::getline(std::cin, mode);
 
     if (mode == "2") {
@@ -41,7 +41,7 @@ int main(int argc, char* argv[]) {
 
     }
 
-    if (mode != "1") {
+    if (mode != "1" && mode != "3") {
         std::cerr << "Niepoprawny tryb\n";
         return 1;
     }
@@ -61,6 +61,17 @@ int main(int argc, char* argv[]) {
         }
 
         std::cout <<"Wysłano: " << request.content << std::endl;
+
+        if (mode == "3") {
+    Message reply;
+
+        if (!client.receive(reply)) {
+            std::cerr << "[4] receive failed\n";
+            return 1;
+        }
+
+        std::cout << "Odpowiedz od " << reply.sender << ": " << reply.content << std::endl;
+}
     }
     return 0;
 }
