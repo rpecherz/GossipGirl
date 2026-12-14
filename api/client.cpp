@@ -9,6 +9,7 @@
 #include <exception>
 
 #include "../common/socket_utils.hpp"
+#include "../common/frame.hpp"
 
 Client::Client(const std::string& ip, unsigned short port)
     : ip_(ip), port_(port), fd_(-1) {}
@@ -63,14 +64,11 @@ bool Client::send(const Message& message) {
     }
 
     const std::string data = serialize(message);
-    if (!sendAll(fd_, data.data(), data.size())) {
+    if (!sendFrame(fd_, data.data())) {
         disconnect();
         return false;
     }
 
-    //na razie koniec nadawania jest sygnalizowany przerwaniem
-    //do zmiany w przyszłości
-    shutdown(fd_, SHUT_WR);
     return true;
 }
 
@@ -80,24 +78,22 @@ bool Client::receive(Message& message) {
         return false;
     }
 
-    char buffer[BUFFER_SIZE];
-    const ssize_t received = receiveAll(fd_, buffer, sizeof(buffer));
-    if (received <= 0) {
+    std::string received;
+    int status = receiveFrame(fd_,received);
+    if (status <= 0) {
         disconnect();
         return false;
     }
 
     try {
-        message = deserialize(buffer, static_cast<std::size_t>(received));
+        message = deserialize(received.data(), received.size());
     } catch (const std::exception& e) {
         logMessage(e.what());
         disconnect();
         return false;
     }
 
-    //na razie odebranie odpowiedzi kończy się tym, że zamykamy polaczenie
-    //do zmiany w przyszłości
-    disconnect();
+
     return true;
 }
 

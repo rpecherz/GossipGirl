@@ -13,25 +13,26 @@
 #include "../common/socket_utils.hpp"
 #include "../common/message.hpp"
 #include "../common/config.hpp"
+#include "../common/frame.hpp"
 
 void handleClient(int client) {
     logMessage("Klient polaczony");
 
-    char buffer[BUFFER_SIZE];
-    ssize_t received = receiveAll(client, buffer, sizeof(buffer));
+    std::string received;
 
-    if (received >= 0) {
+    while (receiveFrame(client,received) >= 1) {
         try {
-            const std::string reply = serialize(deserialize(buffer, received));
+            const std::string reply = serialize(deserialize(received.data(), received.size()));
             logData(reply.data(), reply.size());
-            sendAll(client, reply.data(), reply.size());
+
+            if (!sendFrame(client,reply)) {
+                break;
+            }
+       
         } catch (const std::exception& e) {
             logMessage(e.what());
         }
     }
-
-    close(client);
-    logMessage("Klient rozlaczony");
 }
 
 int main(int argc, char* argv[]) {
