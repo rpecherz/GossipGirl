@@ -11,30 +11,56 @@ int main(int argc, char* argv[]) {
 
     Client client(config);
 
-    client.connect();
+    std::string address;
+    std::cout << "Podaj adres: ";
+    std::getline(std::cin, address);
+
+    client.connect(address);
 
     if (!client.isConnected()) {
         std::cerr << "[2] not connected to daemon, ip:" <<  config.ip << ", port: " << std::to_string(config.port) << "\n";
-    
         return 1;
     }
+
+    std::string mode;
+    std::cout << "Wysylanie (1) czy odbieranie (2): ";
+    std::getline(std::cin, mode);
+
+    if (mode == "2") {
+        for (int i = 1; i <= 3; i++) {
+            Message reply;
+            if (!client.receive(reply)) {
+                std::cerr << "[4] receive failed\n";
+                return 1;
+            }
+
+            std::cout << reply.sender << ": "<< reply.content << std::endl;
+        }
+
+        return 0;
+
+    }
+
+    if (mode != "1") {
+        std::cerr << "Niepoprawny tryb\n";
+        return 1;
+    }
+
+    std::string recipient;
+    std::cout << "Podaj adres odbiorcy: ";
+    std::getline(std::cin, recipient);
 
     for (int i = 1; i <= 3; i++) {
         Message request;
         request.content = "hello " + std::to_string(i);
-        request.recipient = "bob";
+        request.recipient = recipient;
 
         if (!client.send(request)) {
             std::cerr << "[3] send failed\n";
             return 1;
         }
 
-        Message reply;
-        if (!client.receive(reply)) {
-            std::cerr << "[4] receive failed\n";
-            return 1;
-        }
-        std::cout << reply.recipient << ": " << reply.content << std::endl;
+        std::cout <<"Wysłano: " << request.content << std::endl;
     }
     return 0;
 }
