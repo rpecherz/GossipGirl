@@ -27,14 +27,25 @@ struct ClientSession {
 
 std::map<std::string, std::shared_ptr<ClientSession>> clients;
 std::mutex clientsMutex;
+std::map<std::string,std::queue<Message>> pendingMessages;
 
-bool registerClient (
+bool registerClient(
     const std::string& address,
     const std::shared_ptr<ClientSession>& session
 ) {
     std::lock_guard<std::mutex> lock(clientsMutex);
 
-    if (address.empty() || clients.count(address)>0) { return false; }
+    if (address.empty() || clients.count(address) > 0) {
+        return false;
+    }
+
+    auto it = pendingMessages.find(address);
+    if (it != pendingMessages.end()) {
+        std::lock_guard<std::mutex> sessionLock(session->mutex);
+        session->inbox = std::move(it->second);
+        pendingMessages.erase(it);
+    }
+
     clients[address] = session;
     return true;
 }
@@ -44,7 +55,8 @@ void deliverMessage(const Message& message) {
     auto it = clients.find(message.recipient);
 
     if (it == clients.end()) {
-        logMessage("Odbiorca niepolaczony - wiadomosc odrzucona");
+
+        pendingMessages[message.recipient].push(message);
         return;
     }
 
