@@ -63,15 +63,15 @@ int main(int argc, char* argv[]) {
         std::cout <<"Wysłano: " << request.content << std::endl;
 
         if (mode == "3") {
-    Message reply;
+            Message reply;
 
-        if (!client.receive(reply)) {
-            std::cerr << "[4] receive failed\n";
-            return 1;
+            if (!client.receive(reply)) {
+                std::cerr << "[4] receive failed\n";
+                return 1;
+            }
+
+            std::cout << "Odpowiedz od " << reply.sender << ": " << reply.content << std::endl;
         }
-
-        std::cout << "Odpowiedz od " << reply.sender << ": " << reply.content << std::endl;
-}
     }
     return 0;
 }
