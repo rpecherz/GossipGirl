@@ -39,6 +39,7 @@ bool Client::connect() {
     server.sin_port = htons(port_);
     if (inet_pton(AF_INET, ip_.c_str(), &server.sin_addr) != 1) {
         logMessage("Niepoprawny adres IP");
+        close(fd);
         return false;
     }
 
