@@ -6,6 +6,7 @@
 struct Message {
     std::string content;
     std::string recipient;
+    std::string sender;
 };
 
 std::string serialize(const Message& message);

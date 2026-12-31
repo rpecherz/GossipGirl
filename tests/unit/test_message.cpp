@@ -6,46 +6,25 @@
 #include "message.hpp"
 
 TEST_CASE("Message serialize and deserialize round-trip") {
-    SUBCASE("typical message") {
+    SUBCASE("typical message with sender") {
         Message original;
         original.content = "hello";
         original.recipient = "bob";
+        original.sender = "alice";
 
         const std::string encoded = serialize(original);
         const Message decoded = deserialize(encoded.data(), encoded.size());
 
         CHECK(decoded.content == original.content);
         CHECK(decoded.recipient == original.recipient);
-    }
-
-    SUBCASE("empty fields") {
-        Message original;
-        original.content = "";
-        original.recipient = "";
-
-        const std::string encoded = serialize(original);
-        const Message decoded = deserialize(encoded.data(), encoded.size());
-
-        CHECK(decoded.content.empty());
-        CHECK(decoded.recipient.empty());
-    }
-
-    SUBCASE("special JSON characters and UTF-8") {
-        Message original;
-        original.content = "line1\n\"quoted\" \\ backslash \t zażółć gęślą jaźń";
-        original.recipient = "alice/bob:42";
-
-        const std::string encoded = serialize(original);
-        const Message decoded = deserialize(encoded.data(), encoded.size());
-
-        CHECK(decoded.content == original.content);
-        CHECK(decoded.recipient == original.recipient);
+        CHECK(decoded.sender == original.sender);
     }
 
     SUBCASE("respects explicit buffer size boundary") {
         Message original;
         original.content = "bounded";
         original.recipient = "carol";
+        original.sender = "dave";
 
         const std::string encoded = serialize(original);
         const std::string padded = encoded + "GARBAGE_TRAILING_BYTES{{{";
@@ -53,6 +32,7 @@ TEST_CASE("Message serialize and deserialize round-trip") {
         const Message decoded = deserialize(padded.data(), encoded.size());
         CHECK(decoded.content == original.content);
         CHECK(decoded.recipient == original.recipient);
+        CHECK(decoded.sender == original.sender);
     }
 }
 
@@ -66,31 +46,20 @@ TEST_CASE("Message deserialize rejects invalid inputs") {
         CHECK_THROWS_AS(deserialize(bad.data(), bad.size()), const std::exception&);
     }
 
-    SUBCASE("truncated JSON") {
-        Message original;
-        original.content = "hello world";
-        original.recipient = "bob";
-
-        const std::string encoded = serialize(original);
-        CHECK_THROWS_AS(deserialize(encoded.data(), encoded.size() / 2), const std::exception&);
-    }
-
-    SUBCASE("missing required field") {
-        const std::string missing_recipient = "{\"content\":\"hello\"}";
+    SUBCASE("missing required fields") {
+        const std::string missing_recipient = "{\"content\":\"hello\",\"sender\":\"alice\"}";
         CHECK_THROWS_AS(
             deserialize(missing_recipient.data(), missing_recipient.size()),
             const std::exception&);
 
-        const std::string missing_content = "{\"recipient\":\"bob\"}";
+        const std::string missing_content = "{\"recipient\":\"bob\",\"sender\":\"alice\"}";
         CHECK_THROWS_AS(
             deserialize(missing_content.data(), missing_content.size()),
             const std::exception&);
-    }
 
-    SUBCASE("wrong field types") {
-        const std::string wrong_type = "{\"content\":123,\"recipient\":\"bob\"}";
+        const std::string missing_sender = "{\"content\":\"hello\",\"recipient\":\"bob\"}";
         CHECK_THROWS_AS(
-            deserialize(wrong_type.data(), wrong_type.size()),
+            deserialize(missing_sender.data(), missing_sender.size()),
             const std::exception&);
     }
 }

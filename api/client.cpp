@@ -9,9 +9,13 @@
 #include <exception>
 
 #include "../common/socket_utils.hpp"
+#include "../common/frame.hpp"
 
 Client::Client(const std::string& ip, unsigned short port)
     : ip_(ip), port_(port), fd_(-1) {}
+
+Client::Client(const Config& config)
+    : ip_(config.ip), port_(config.port), fd_(-1) {}
 
 Client::~Client() {
     disconnect();
@@ -21,9 +25,13 @@ bool Client::isConnected() const {
     return fd_ >= 0;
 }
 
-bool Client::connect() {
+bool Client::connect(const std::string& address) {
     if (isConnected()) {
-        return true;
+        return address_ == address;
+    }
+    if (address.empty()) {
+        logMessage("Adres klienta nie moze być pusty");
+        return false;
     }
 
     signal(SIGPIPE, SIG_IGN);
@@ -37,12 +45,12 @@ bool Client::connect() {
     sockaddr_in server = {};
     server.sin_family = AF_INET;
     server.sin_port = htons(port_);
+
     if (inet_pton(AF_INET, ip_.c_str(), &server.sin_addr) != 1) {
         logMessage("Niepoprawny adres IP");
         close(fd);
         return false;
     }
-
 
     if (::connect(fd, reinterpret_cast<sockaddr*>(&server), sizeof(server)) < 0) {
         logError("connect");
@@ -50,7 +58,21 @@ bool Client::connect() {
         return false;
     }
 
+    if (!sendFrame(fd,address)) {
+        close(fd);
+        return false;
+    }
+
+    std::string response;
+
+    if (receiveFrame(fd,response) != 1 || response != "OK") {
+        logMessage("Nie udalo sie zarejestrować klienta");
+        close(fd);
+        return false;
+    }
+
     fd_ = fd;
+    address_ = address;
     return true;
 }
 
@@ -59,44 +81,53 @@ bool Client::send(const Message& message) {
         logMessage("Brak polaczenia z demonem");
         return false;
     }
+    Message outgoing = message;
+    outgoing.sender = address_;
 
-    const std::string data = serialize(message);
-    if (!sendAll(fd_, data.data(), data.size())) {
+    const std::string data = serialize(outgoing);
+
+    if (!sendFrame(fd_, data)) {
         disconnect();
         return false;
     }
 
-    //na razie koniec nadawania jest sygnalizowany przerwaniem
-    //do zmiany w przyszłości
-    shutdown(fd_, SHUT_WR);
     return true;
 }
 
 bool Client::receive(Message& message) {
+    return receive(message, -1) == ReceiveResult::Success;
+}
+
+ReceiveResult Client::receive(Message& message, int timeoutMs) {
     if (!isConnected()) {
         logMessage("Brak polaczenia z demonem");
-        return false;
+        return ReceiveResult::Disconnected;
     }
 
-    char buffer[BUFFER_SIZE];
-    const ssize_t received = receiveAll(fd_, buffer, sizeof(buffer));
-    if (received <= 0) {
+    std::string received;
+    int status = receiveFrame(fd_, received, receiveBuffer_, timeoutMs);
+
+    if (status == -2) { return ReceiveResult::Timeout; }
+
+    if (status == 0) {
         disconnect();
-        return false;
+        return ReceiveResult::Disconnected;
+    }
+
+    if (status < 0) {
+        disconnect();
+        return ReceiveResult::Error;
     }
 
     try {
-        message = deserialize(buffer, static_cast<std::size_t>(received));
+        message = deserialize(received.data(), received.size());
     } catch (const std::exception& e) {
         logMessage(e.what());
         disconnect();
-        return false;
+        return ReceiveResult::Error;
     }
 
-    //na razie odebranie odpowiedzi kończy się tym, że zamykamy polaczenie
-    //do zmiany w przyszłości
-    disconnect();
-    return true;
+    return ReceiveResult::Success;
 }
 
 void Client::disconnect() {
@@ -104,4 +135,8 @@ void Client::disconnect() {
         close(fd_);
         fd_ = -1;
     }
+
+    address_.clear();
+    receiveBuffer_.clear();
+
 }
