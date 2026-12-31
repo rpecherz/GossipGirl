@@ -86,7 +86,7 @@ bool Client::send(const Message& message) {
 
     const std::string data = serialize(outgoing);
 
-    if (!sendFrame(fd_, data.data())) {
+    if (!sendFrame(fd_, data)) {
         disconnect();
         return false;
     }

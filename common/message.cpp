@@ -1,6 +1,6 @@
 #include "message.hpp"
 
-#include "../third_party/nlohmann/json.hpp"
+#include <nlohmann/json.hpp>
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Message, content, recipient, sender)
 

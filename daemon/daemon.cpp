@@ -22,12 +22,17 @@
 
 
 int main(int argc, char* argv[]) {
+    signal(SIGPIPE, SIG_IGN);
+
     Config config;
     if (!loadConfig(argc, argv, config)) {
         return 1;
     }
 
     int socket = createServerSocket(config);
+    if (socket < 0) {
+        return 1;
+    }
 
     runServer(socket);
 

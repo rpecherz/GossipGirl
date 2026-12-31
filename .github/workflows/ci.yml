@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc-release
+            cxx: g++
+            sanitizer: none
+          - name: clang-release
+            cxx: clang++
+            sanitizer: none
+          - name: gcc-asan-ubsan
+            cxx: g++
+            sanitizer: asan
+          - name: gcc-tsan
+            cxx: g++
+            sanitizer: tsan
+
+    env:
+      UBSAN_OPTIONS: print_stacktrace=1
+      TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: make -j"$(nproc)" CXX="${{ matrix.cxx }}" SANITIZER="${{ matrix.sanitizer }}" WERROR=1
+
+      - name: Run tests
+        run: |
+          if [ "${{ matrix.sanitizer }}" = "tsan" ]; then
+            setarch "$(uname -m)" -R make CXX="${{ matrix.cxx }}" SANITIZER="${{ matrix.sanitizer }}" WERROR=1 test
+          else
+            make CXX="${{ matrix.cxx }}" SANITIZER="${{ matrix.sanitizer }}" WERROR=1 test
+          fi
+
+  static-analysis:
+    name: Static analysis (cppcheck)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install cppcheck
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cppcheck
+
+      - name: Run static analysis
+        run: make lint
