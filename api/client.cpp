@@ -95,16 +95,28 @@ bool Client::send(const Message& message) {
 }
 
 bool Client::receive(Message& message) {
+    return receive(message, -1) == ReceiveResult::Success;
+}
+
+ReceiveResult Client::receive(Message& message, int timeoutMs) {
     if (!isConnected()) {
         logMessage("Brak polaczenia z demonem");
-        return false;
+        return ReceiveResult::Disconnected;
     }
 
     std::string received;
-    int status = receiveFrame(fd_,received);
-    if (status <= 0) {
+    int status = receiveFrame(fd_, received, receiveBuffer_, timeoutMs);
+
+    if (status == -2) { return ReceiveResult::Timeout; }
+
+    if (status == 0) {
         disconnect();
-        return false;
+        return ReceiveResult::Disconnected;
+    }
+
+    if (status < 0) {
+        disconnect();
+        return ReceiveResult::Error;
     }
 
     try {
@@ -112,11 +124,10 @@ bool Client::receive(Message& message) {
     } catch (const std::exception& e) {
         logMessage(e.what());
         disconnect();
-        return false;
+        return ReceiveResult::Error;
     }
 
-
-    return true;
+    return ReceiveResult::Success;
 }
 
 void Client::disconnect() {
@@ -126,5 +137,6 @@ void Client::disconnect() {
     }
 
     address_.clear();
+    receiveBuffer_.clear();
 
 }

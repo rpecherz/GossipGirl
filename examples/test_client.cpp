@@ -23,8 +23,31 @@ int main(int argc, char* argv[]) {
     }
 
     std::string mode;
-    std::cout << "Wysylanie (1), odbieranie (2), ping (3): ";
+    std::cout << "Wysylanie (1), odbieranie (2), ping (3), timeout (4): ";
     std::getline(std::cin, mode);
+
+    if (mode == "4") {
+    while (true) {
+        Message reply;
+
+        std::cout << "Oczekiwanie na wiadomosc...\n";
+
+        ReceiveResult result = client.receive(reply, 5000);
+
+        if (result == ReceiveResult::Success) {
+            std::cout << reply.sender << ": "
+                      << reply.content << std::endl;
+        } else if (result == ReceiveResult::Timeout) {
+            std::cout << "Timeout - brak wiadomosci\n";
+        } else if (result == ReceiveResult::Disconnected) {
+            std::cout << "Rozlaczono z demonem\n";
+            return 0;
+        } else {
+            std::cerr << "Blad odbierania\n";
+            return 1;
+        }
+    }
+}
 
     if (mode == "2") {
         for (int i = 1; i <= 3; i++) {
